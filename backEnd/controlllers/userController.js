@@ -5,7 +5,7 @@ import dotenv from "dotenv";
 import mongoose from "mongoose";
 
 dotenv.config();
-const JWT_TOKEN='Iamuser'
+const JWT_TOKEN = "Iamuser";
 
 const postSignup = async (req, res) => {
   console.log("from controllers");
@@ -88,7 +88,6 @@ const postLogin = async (req, res) => {
     console.log("user", user);
     const isMatch = await bcrypt.compare(data.password, user.hashedPassword);
     if (isMatch) {
-       
       const token = jwt.sign(
         { id: user.id, email: user.email },
 
@@ -98,7 +97,7 @@ const postLogin = async (req, res) => {
       console.log("login success full");
       return res
         .status(200)
-        .json({ success: true, message: "Login successfull", token,user });
+        .json({ success: true, message: "Login successfull", token, user });
     } else {
       console.log("Invalid password");
       return res
@@ -111,40 +110,81 @@ const postLogin = async (req, res) => {
   }
 };
 
-const getUser=async(req,res)=>{
- try{
-
-   const {id}=req.params
-   console.log('from getuser',id)
-  if(!id){
-    return res.status(400).json({success:false,message:'userId is not found'})
+const getUser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    console.log("from getuser", id);
+    if (!id) {
+      return res
+        .status(400)
+        .json({ success: false, message: "userId is not found" });
+    }
+    const user = await User.findOne({ _id: new mongoose.Types.ObjectId(id) });
+    if (!user) {
+      return res
+        .status(400)
+        .json({ success: false, message: "user is not found" });
+    }
+    console.log(user);
+    return res.status(200).json({ success: true, user });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: "Server Error" });
   }
-  const user=await User.findOne({_id:new mongoose.Types.ObjectId(id)})
-  if(!user){
-     return res.status(400).json({success:false,message:'user is not found'})
+};
+const setProfileImage = async (req, res) => {
+  console.log("from profile upload");
+  try {
+    const formData = req.file;
+    console.log("form data ", formData);
+    const imagePath = formData.path;
+    const { id } = req.params;
+    console.log("req.params", req.params);
+    console.log("id", id);
+    const user = await User.findByIdAndUpdate(
+      { _id: new mongoose.Types.ObjectId(id) },
+      { $set: { image: imagePath } },
+      { new: true }
+    );
+    console.log("user ", user);
+    if (!user)
+      return res
+        .status(400)
+        .json({ success: false, message: "User not found" });
+    return res
+      .status(200)
+      .json({
+        success: true,
+        message: "Profle image updated succeddfully",
+        user,
+      });
+  } catch (err) {
+    console.log(err);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
   }
-  console.log(user)
-   return res.status(200).json({success:true,user})
- }catch(err){
-   return res.status(500).json({success:false,message:'Server Error'})
- }
-}
-const setProfileImage=async(req,res)=>{
-  console.log('from profile upload')
-  try{
-    const formData=req.file
-    console.log('form data ',formData)
-    const imagePath=formData.path
-    const {id}=req.params
-    console.log('req.params',req.params)
-    console.log('id',id)
-    const user=await User.findByIdAndUpdate({_id:new mongoose.Types.ObjectId(id)},{$set:{image:imagePath}},{new:true})
-   console.log('user ',user)
-if(!user)return res.status(400).json({success:false,message:'User not found'})
-  return res.status(200).json({success:true,message:'Profle image updated succeddfully',user})
-  }catch(err){
-    console.log(err)
-    return res.status(500).json({success:false,message:'Internal server error'})
+};
+const removeProfileImage = async (req, res) => {
+  console.log("from remove profie image");
+  try {
+    const { id } = req.params;
+    const user = await User.findOneAndUpdate(
+      {_id:new mongoose.Types.ObjectId(id)},
+      { $set: { image: "" } },
+      { new: true }
+    );
+    console.log("user", user);
+    if (!user) {
+      return res
+        .status(400)
+        .json({ success: false, message: "User not found" });
+    }
+    return res
+      .status(200)
+      .json({ success: true, message: "Image removed successfully", user });
+  } catch (err) {
+    console.log(err);
+    return res.status(500).json({ success: false, message: "server error" });
   }
-}
-export { postSignup, postLogin,getUser,setProfileImage };
+};
+export { postSignup, postLogin, getUser, setProfileImage, removeProfileImage };

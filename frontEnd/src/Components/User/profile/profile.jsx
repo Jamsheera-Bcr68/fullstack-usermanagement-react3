@@ -12,8 +12,8 @@ import { Cropper } from "react-cropper";
 function UserProfile() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const [cropper, setCropper] = useState();
-  const [viewimg, setviewImg] = useState();
+ 
+
   const [show, setShow] = useState(false);
   const [img, setImg] = useState(null);
   const [preview, setPreview] = useState(null);
@@ -37,8 +37,6 @@ function UserProfile() {
             // console.log("user from backend ", response.data.user);
             setUser(response.data.user);
             //
-            setviewImg(response.data.user.image);
-            console.log("image set vire done", user);
           } else {
             Swal.fire("user not found");
           }
@@ -46,7 +44,7 @@ function UserProfile() {
       } catch (err) {
         console.log("error", err);
         Swal.fire(err.response.data.message);
-        Navigate("/");
+        navigate("/");
       }
     };
     fetchUser();
@@ -60,18 +58,14 @@ function UserProfile() {
     setShow(false);
     setPreview(null);
     setImg(null);
-    setviewImg(user.image);
   };
   const handleSelectImage = (e) => {
-    setviewImg(null);
     console.log("e.target.value", e.target.files);
     const file = e.target.files[0];
     console.log("file", e.target.files[0]);
     setImg(file);
     setPreview(URL.createObjectURL(e.target.files[0]));
     console.log("file selected img", URL.createObjectURL(e.target.files[0]));
-
-  
   };
   const handleLogout = () => {
     dispatch(adminlogout());
@@ -119,7 +113,7 @@ function UserProfile() {
           setShow(false);
           setPreview(null);
           setImg(null);
-          setviewImg(user.image);
+         
           setUser(response.data.user);
           console.log("user,", response.data.user);
         } else {
@@ -130,6 +124,33 @@ function UserProfile() {
         Swal.fire(err.response.data.message);
       }
     });
+  };
+  const handleRemveImg = () => {
+    console.log("form image remove");
+    const fetchUser = async () => {
+      try {
+        const response = await axios.put(
+          `http://localhost:7000/user/removeImge/${user._id}`
+        );
+        if (response.data.success) {
+          Swal.fire({
+            position: "center",
+            icon: "success",
+            title: response.data.message,
+            showConfirmButton: false,
+            timer: 1000,
+          });
+          setUser(response.data.user);
+          setShow(false);
+        } else {
+          Swal.fire(response.data.message);
+        }
+      } catch (err) {
+        console.log(err);
+        Swal.fire(err.response.data.message);
+      }
+    };
+    fetchUser();
   };
   return (
     <div className="profile-container">
@@ -181,15 +202,6 @@ function UserProfile() {
             <Modal.Title>Change Profile Image</Modal.Title>
           </Modal.Header>
           <Modal.Body style={{ textAlign: "center" }}>
-            {viewimg ? (
-              <img
-                className="profile-img"
-                src={`http://localhost:7000/${user.image}`}
-              />
-            ) : user.image?<></>: (
-              <p>No profile image</p>
-            )}{" "}
-            <br />
             {preview ? (
               <>
                 <Cropper
@@ -203,7 +215,7 @@ function UserProfile() {
                   responsive={true}
                   autoCropArea={1}
                   checkOrientation={false}
-                  onInitialized={(instance) => setCropper(instance)}
+                  // onInitialized={(instance) => setCropper(instance)}
                 />
                 <Modal.Footer>
                   <Button variant="secondary" onClick={handleClose}>
@@ -217,21 +229,31 @@ function UserProfile() {
               </>
             ) : (
               <>
-                {/* <p>No image selected yet</p> */}
+                {user.image ? (
+                  <>
+                    <img
+                      src={`http://localhost:7000/${user.image}`}
+                      className="profile-img"
+                      alt="Current Profile"
+                    />
+                    <br />
+                    <Button onClick={handleRemveImg} className="mt-1 bg-danger">
+                      Remove image
+                    </Button>
+                    <br />
+                  </>
+                ) : (
+                  <p>No profile image</p>
+                )}
                 <input
+                  className="mt-2"
                   type="file"
                   accept="image/*"
                   onChange={handleSelectImage}
                 />
-                <Modal.Footer>
-                  <Button onClick={handleClose} variant="primary ">
-                    Close
-                  </Button>
-                </Modal.Footer>
               </>
             )}
           </Modal.Body>
-          
         </Modal>
       </div>
     </div>
